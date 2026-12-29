@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>游匣 · 游戏海报墙</title>
+    <link rel="icon" href="brand.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topinner">
+        <button class="brand" data-act="home" title="返回游戏库">
+          <img src="brand.svg" alt="" /><strong>游匣</strong>
+        </button>
+        <nav id="primary">
+          <button data-act="nav" data-value="wall" class="selected">游戏库</button>
+          <button data-act="nav" data-value="pick">今晚玩什么</button>
+          <button data-act="nav" data-value="list">我的清单<span id="savedCount"></span></button>
+        </nav>
+        <div class="tools">
+          <label class="searchbox"
+            ><span data-icon="search"></span
+            ><input
+              type="search"
+              id="search"
+              autocomplete="off"
+              autocorrect="off"
+              maxlength="110"
+              placeholder="搜索游戏、类型或标签"
+              aria-label="搜索游戏、类型或别名" /><kbd>Ctrl K</kbd
+            ><button data-act="clearSearch" title="清空搜索" type="button" hidden>
+              <span data-icon="close"></span></button
+          ></label>
+          <button
+            class="tool"
+            data-act="sync"
+            id="sync"
+            title="重新读取本机库存"
+            aria-label="重新读取本机库存"
+          >
+            <span data-icon="refresh"></span><i></i>
+          </button>
+          <button class="tool" data-act="settings" aria-label="偏好与数据" title="偏好与数据">
+            <span data-icon="settings"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main">
+      <section id="hero" class="hero" aria-label="精选推荐" hidden></section>
+      <section id="section" hidden></section>
+      <div id="shelf">
+        <div id="bar"></div>
+        <div id="summary"></div>
+        <section id="grid" class="grid" aria-label="游戏海报墙">
+          <div class="splash"><img src="brand.svg" alt="" />正在整理你的游戏库</div>
+        </section>
+        <div id="more"></div>
+      </div>
+      <footer id="foot"></footer>
+    </main>
+    <button type="button" class="totop" data-act="top" title="回到顶部" aria-label="回到顶部" hidden>
+      <span data-icon="up"></span>
+    </button>
+    <div id="popover" class="popover" hidden></div>
+    <dialog id="modal" aria-labelledby="dialogtitle"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

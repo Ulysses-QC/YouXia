@@ -24,6 +24,10 @@ foreach ($file in 'README.md','GUIDE.md') {
     Copy-Item -LiteralPath (Join-Path $root $file) -Destination $bundle
 }
 
+$docs = Join-Path $bundle 'docs'
+[IO.Directory]::CreateDirectory($docs) | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'docs\preview.png') -Destination $docs
+
 $assets = Get-Content -LiteralPath (Join-Path $root 'src\obj\project.assets.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $packages = $assets.packageFolders.PSObject.Properties.Name | Select-Object -First 1
 $runtime = $assets.project.frameworks.PSObject.Properties.Value.downloadDependencies

@@ -4,6 +4,10 @@
 
 **[下载 Windows x64 版](https://github.com/Ulysses-QC/YouXia/releases/latest)** · [使用说明](GUIDE.md) · [数据来源与隐私](#数据来源与隐私) · [从源码构建](#从源码构建)
 
+![游匣首页显示今晚推荐、双平台筛选和七张游戏海报](docs/preview.png)
+
+*预览使用虚构的游戏和示例海报。实际内容来自本机的游戏库。*
+
 ## 快速开始
 
 1. 在 [Releases](https://github.com/Ulysses-QC/YouXia/releases/latest) 下载 `YouXia-…-win-x64.zip`，把压缩包完整解压到可写的文件夹。
@@ -31,7 +35,7 @@ Windows 10 / 11 x64。发布包包含 .NET 10 桌面运行时，需要 [Microsof
 - Steam 根据软件包、应用资料、安装清单和最近使用的本地用户配置推断库存。Epic 读取新版启动器的本地拥有记录。家庭共享、换号、退款、地区译名或缓存版本变化都可能造成差异。跨平台合并采用保守的名称匹配，保留各自的启动入口和游玩时长。
 - 列表、封面、偏好和笔记保存在程序同级的 `游匣数据` 中。游匣无需平台登录凭据，不将游戏清单发给外部服务。请勿公开整个运行目录或把个人缓存提交到 Git。
 - 时长可选用 [HowLongToBeat 社区离线表](https://github.com/johagan94/hltb-dataset-plugin/tree/ee4476326c891976941f17e191096fac7c5dad42/dataset) 或自备 CSV。点击下载并确认后才请求固定版本的完整时长表，校验 SHA-256 后在本机匹配。Steam 统计可手动导入[兼容的历史价格与评价数据](https://www.kaggle.com/datasets/sibamsamanta07/130k-steam-games-prices-tags-reviews-ccu)。
-- 仓库和 Windows 包均不附带真实库存、游戏封面或第三方数据库。游戏名、商标、封面和外部数据归其各自权利人所有。项目与 Valve、Epic Games 和 HowLongToBeat 无隶属关系。
+- 仓库和 Windows 包均不附带真实库存、商业游戏封面或第三方数据库。游戏名、商标、封面和外部数据归其各自权利人所有。项目与 Valve、Epic Games 和 HowLongToBeat 无隶属关系。
 
 ## 从源码构建
 

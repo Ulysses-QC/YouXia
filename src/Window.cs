@@ -7,9 +7,9 @@ using System.Diagnostics;
 using static PlayShelf.IO;
 namespace PlayShelf;
 
-internal sealed class Window : Form
+internal sealed partial class Window : Form
 {
-    const string Origin = "https://shelf.localhost/";
+    const string Origin = "https://io.github.ulysses-qc.youxia/";
     readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(15, 16, 20) };
     readonly System.Windows.Forms.Timer timer = new() { Interval = 45000 };
     readonly System.Windows.Forms.Timer testTimeout = new() { Interval = 30000 };
@@ -35,7 +35,7 @@ internal sealed class Window : Form
         Size = new Size(Math.Min(work.Width, (int)(1600 * scale)), Math.Min(work.Height, (int)(1000 * scale)));
         MinimumSize = new Size(Math.Min(work.Width, (int)(860 * scale)), Math.Min(work.Height, (int)(620 * scale)));
         StartPosition = FormStartPosition.CenterScreen;
-        if (check) { StartPosition = FormStartPosition.Manual; Location = new Point(work.Right + 100, work.Top + 40); ShowInTaskbar = false; Size = new Size(Math.Min((int)(1540 * scale), work.Width), Math.Min((int)(990 * scale), work.Height)); }
+        if (check) { StartPosition = FormStartPosition.Manual; Location = new Point(SystemInformation.VirtualScreen.Right + 300, work.Top + 40); ShowInTaskbar = false; Size = new Size(Math.Min((int)(1540 * scale), work.Width), Math.Min((int)(990 * scale), work.Height)); }
         Controls.Add(web);
         tray.Icon = Icon;
         var menu = new ContextMenuStrip();
@@ -58,7 +58,7 @@ internal sealed class Window : Form
             {
                 e.Cancel = true; Background(); return;
             }
-            shutting = true; closing.Cancel(); timer.Stop(); testTimeout.Stop(); tray.Visible = false; handle?.Unregister(null);
+            CancelReading(); shutting = true; closing.Cancel(); timer.Stop(); testTimeout.Stop(); tray.Visible = false; handle?.Unregister(null);
         };
         FormClosed += (_, _) => { closing.Dispose(); testTimeout.Dispose(); timer.Dispose(); tray.Dispose(); menu.Dispose(); web.Dispose(); Art.Release(); if (noMain) Application.ExitThread(); };
     }
@@ -89,6 +89,7 @@ internal sealed class Window : Form
     async void Background()
     {
         if (check || shutting) return;
+        CancelReading(); Post(new { type = "shelved" }); SetViewer(false);
         inTray = true; tray.Visible = true; web.Visible = false; Hide();
         try
         {
@@ -108,10 +109,12 @@ internal sealed class Window : Form
             if (check) testTimeout.Start();
             var old = J(Here("我的偏好.json"), true);
             if (!check && old.ValueKind == JsonValueKind.Object) preferences = old.GetRawText();
+            ApplyMediaPolicy(JsonSerializer.Deserialize<JsonElement>(preferences));
             Listen();
             string cache = check ? Here("WebView测试") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YouXiaLibrary", "Public", "WebView");
             var env = await CoreWebView2Environment.CreateAsync(null, cache);
             await web.EnsureCoreWebView2Async(env);
+            if (check) Core.IsMuted = true;
             if (shutting) return;
             loaded = true;
             var settings = Core.Settings;
@@ -122,8 +125,14 @@ internal sealed class Window : Form
             Core.NewWindowRequested += (_, e) => e.Handled = true;
             Core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
             Core.DownloadStarting += (_, e) => e.Cancel = true;
+            settings.AreHostObjectsAllowed = false;
+            WatchViewer();
             Core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
-            Core.WebResourceRequested += (_, e) => Serve(env, e);
+            Core.WebResourceRequested += (_, e) =>
+            {
+                if (e.Request.Uri.StartsWith(Origin, StringComparison.Ordinal) || !mediaAllowed)
+                    Serve(env, e);
+            };
             Core.WebMessageReceived += OnMessage;
             Core.Navigate(Origin);
         }
@@ -143,9 +152,9 @@ internal sealed class Window : Form
             {
                 string path = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
                 if (path == "" || path == "index.html") { body = Resource("index.html"); mime = "text/html; charset=utf-8"; }
-                else if (path is "app.js" or "style.css" or "brand.svg")
+                else if (path is "app.js" or "media.js" or "style.css" or "media.css" or "brand.svg")
                 {
-                    body = Resource(path); mime = path switch { "app.js" => "text/javascript; charset=utf-8", "style.css" => "text/css; charset=utf-8", _ => "image/svg+xml" };
+                    body = Resource(path); mime = path switch { "app.js" or "media.js" => "text/javascript; charset=utf-8", "style.css" or "media.css" => "text/css; charset=utf-8", _ => "image/svg+xml" };
                 }
                 else if (path.StartsWith("art/", StringComparison.Ordinal))
                 {
@@ -162,7 +171,7 @@ internal sealed class Window : Form
         }
         catch { body?.Dispose(); body = null; }
         string headers = $"Content-Type: {mime}\r\nCache-Control: " + (immutable ? "private, max-age=604800, immutable" : "no-store") +
-            "\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n";
+            "\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com https://shared.akamai.steamstatic.com https://shared.cloudflare.steamstatic.com https://shared.steamstatic.com https://cdn.akamai.steamstatic.com https://cdn.cloudflare.steamstatic.com https://cdn.steamstatic.com; frame-src https://www.youtube-nocookie.com; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n";
         e.Response = body != null ? env.CreateWebResourceResponse(body, 200, "OK", headers) : env.CreateWebResourceResponse(null, 404, "Not found", "Cache-Control: no-store");
     }
     void Post(object data)
@@ -215,13 +224,19 @@ internal sealed class Window : Form
                     var state = msg.Get("prefs");
                     if (!check && state.ValueKind == JsonValueKind.Object && state.GetRawText().Length < 1500000)
                     {
-                        preferences = state.GetRawText(); Save(Here("我的偏好.json"), preferences);
+                        preferences = state.GetRawText();
+                        ApplyMediaPolicy(state);
+                        Save(Here("我的偏好.json"), preferences);
                     }
                     break;
                 case "refresh": await Sync(true); break;
                 case "importTimes": await ImportAsync(true); break;
                 case "importFile": await ImportAsync(false); break;
                 case "background": Background(); break;
+                case "getMedia": RequestMedia(msg); break;
+                case "cancelMedia": CancelReading(); break;
+                case "viewer": SetViewer(msg.Yes("show")); break;
+                case "mediaLink": OpenSource(arg, msg.Str("video")); break;
                 case "open": if (!check) Open(arg, msg.Str("target")); break;
                 case "export": if (!check) { await Task.Yield(); if (!shutting) Export(msg.Get("rows")); } break;
                 case "poster": if (!check) await ExportWallpaper(msg); break;
@@ -350,8 +365,8 @@ internal sealed class Window : Form
             return "\"" + s.Replace("\"", "\"\"") + "\"";
         }
         using var output = new StreamWriter(dialog.FileName, false, new UTF8Encoding(true));
-        output.WriteLine("游戏名,原名,平台,游戏类型,个人游玩分钟,主线参考分钟,主线加支线分钟,全收集分钟,建议单次分钟,安装状态,清单,备注");
-        foreach (var row in rows.Seq()) output.WriteLine(string.Join(",", row.Seq().Take(12).Select(c => Q(c.ToString()))));
+        output.WriteLine("游戏名,原名,平台,游戏类型,个人游玩分钟,主线参考分钟,主线加支线分钟,游戏大小（MB）,容量依据,建议单次分钟,安装状态,清单,备注");
+        foreach (var row in rows.Seq()) output.WriteLine(string.Join(",", row.Seq().Take(13).Select(c => Q(c.ToString()))));
         Alert("已导出当前清单");
     }
     async Task ValidateUi()

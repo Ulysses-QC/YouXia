@@ -174,7 +174,8 @@ internal static class SteamReader
         if (user == "" || root == "") throw new DirectoryNotFoundException("没有 Steam 用户缓存");
         var cache = Path.Combine(root, "appcache");
         var packageFile = Path.Combine(cache, "packageinfo.vdf");
-        var ids = new KvReader(Bytes(packageFile)).AppsInPackages();
+        var packages = new KvReader(Bytes(packageFile));
+        var ids = packages.AppsInPackages();
         var acfs = Installed(root); ids.UnionWith(acfs.Keys);
         var (small, fav) = Collections(user);
         var config = Path.Combine(user, @"config\localconfig.vdf");
@@ -225,6 +226,7 @@ internal static class SteamReader
                         Recent = Math.Max(0, cfg.N("Playtime2wks")) * 60,
                         Installed = acfs.ContainsKey(id),
                         Size = acf.N("SizeOnDisk"),
+                        Estimate = DiskUsage.Steam(app.Sub("depots"), packages.Depots.GetValueOrDefault(id)),
                         Star = fav.Contains(id),
                         PosterFile = poster,
                         HeroFile = hero,

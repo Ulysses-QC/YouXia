@@ -79,6 +79,8 @@ internal sealed class KvReader(byte[] b)
         }
         return result;
     }
+    public Dictionary<int, HashSet<int>> Depots { get; } = new();
+
     public HashSet<int> AppsInPackages()
     {
         int kind = ReadInt(); Pos += 4;
@@ -91,7 +93,15 @@ internal sealed class KvReader(byte[] b)
             KV p = Tree().Sub(sub.ToString());
             KV more = p.Sub("extended");
             if (sub == 0 || more.N("freeweekend") == 1 || more.N("deactivated_demo") == 1 || more.N("alwayscountsasunowned") == 1) continue;
-            foreach (var v in p.Sub("appids").Values) if (int.TryParse(v.ToString(), out int id) && id > 0) ids.Add(id);
+            var depots = p.Sub("depotids").Values.Select(v => int.TryParse(v.ToString(), out var n) ? n : 0)
+                .Where(n => n > 0).ToArray();
+            foreach (var v in p.Sub("appids").Values)
+            {
+                if (!int.TryParse(v.ToString(), out int id) || id <= 0) continue;
+                ids.Add(id);
+                if (!Depots.TryGetValue(id, out var set)) Depots.Add(id, set = new());
+                set.UnionWith(depots);
+            }
         }
         return ids;
     }

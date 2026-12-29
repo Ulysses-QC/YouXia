@@ -102,9 +102,9 @@ internal static class ReferenceImport
                 string key = Normal(Short(Cell("name")));
                 if (key.Length < 3 || ambiguous.Contains(key)) continue;
                 var time = new Duration(Int("id"), Int("release_year"),
-                    Minutes("main_story"), Minutes("main_plus_sides"), Minutes("completionist"),
-                    Int("main_story_polled"), Int("main_plus_sides_polled"), Int("completionist_polled"));
-                if (time.Main == 0 && time.Extra == 0 && time.Complete == 0) continue;
+                    Minutes("main_story"), Minutes("main_plus_sides"),
+                    Int("main_story_polled"), Int("main_plus_sides_polled"));
+                if (time.Main == 0 && time.Extra == 0) continue;
                 if (times.TryGetValue(key, out var old) && time != old)
                 {
                     // Prefer an unknown time over conflating a remake with its namesake.

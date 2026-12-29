@@ -81,6 +81,9 @@ internal sealed class Game
     public long Recent { get; set; }
     public long Added { get; set; }
     public long Size { get; set; }
+    public long Estimate { get; set; }
+    public long Required { get; set; }
+    public string? Basis { get; set; }
     public bool Installed { get; set; }
     public bool Star { get; set; }
     public int Score { get; set; }
@@ -105,7 +108,7 @@ internal sealed class Library
     public bool NoSteamTimes { get; set; }
     public int TimeEntries { get; set; }
     public int PriceEntries { get; set; }
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
 }
 internal sealed class SourcePaths
 {
@@ -180,6 +183,12 @@ internal sealed class Scanner
         now.PriceEntries = Catalog.PriceCount;
         // Reference data also applies to retained snapshots when a launcher is offline.
         foreach (var game in now.Rows) Catalog.Refresh(game);
+        foreach (var row in now.Rows)
+        {
+            if (row.Size == 0 && row.Installed && past.TryGetValue(row.Id, out var old) && old.Installed && old.Size > 0)
+                row.Estimate = old.Size;
+            GameMedia.ApplySize(row);
+        }
         Art.Prepare(now);
         Save(Here("馆藏.json"), JsonSerializer.Serialize(now, Json));
         return now;

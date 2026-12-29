@@ -10,7 +10,7 @@
     <AssemblyName>游匣</AssemblyName>
     <RootNamespace>PlayShelf</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>游匣 · YouXia</Product>
     <Description>Steam 和 Epic Games 的本地游戏海报墙</Description>
     <Authors>YouXia</Authors>
@@ -24,7 +24,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
-    <EmbeddedResource Include="site\app.js;site\brand.svg;site\index.html;site\style.css" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="site\app.js;site\brand.svg;site\index.html;site\style.css;site\media.js;site\media.css" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="OnlyWindowsForms" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

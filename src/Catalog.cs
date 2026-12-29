@@ -5,8 +5,8 @@ using static PlayShelf.IO;
 namespace PlayShelf;
 
 // Only the trimmed fields needed for local lookups are retained after an import.
-internal sealed record Duration(int Id, int Year, int Main, int Extra, int Complete,
-    int MainVotes, int ExtraVotes, int CompleteVotes);
+internal sealed record Duration(int Id, int Year, int Main, int Extra,
+    int MainVotes, int ExtraVotes);
 
 internal sealed record Rating(int Cents, int Votes, int Percent, bool Indie);
 
@@ -74,10 +74,8 @@ internal sealed class Catalog
             year = g.Release > 0 ? g.Release : t?.Year ?? 0,
             m = t?.Main ?? 0,
             x = t?.Extra ?? 0,
-            c = t?.Complete ?? 0,
             mc = t?.MainVotes ?? 0,
             xc = t?.ExtraVotes ?? 0,
-            cc = t?.CompleteVotes ?? 0,
             open = sessionGame && t == null,
             vp = stats is { Votes: >= 10 } ? stats.Percent : 0,
             vs = stats is { Votes: >= 10 } ? stats.Votes : 0

@@ -186,6 +186,9 @@
     ['top', '推荐优先'],
     ['name', '游戏名称'],
     ['small', '主线从短到长'],
+    ['spaceUp', '容量从小到大'],
+    ['spaceDown', '容量从大到小'],
+
     ['score', '口碑优先'],
     ['recent', '最近玩过'],
     ['played', '游玩最多'],
@@ -228,6 +231,8 @@
     dark: '紧张刺激',
   };
   const defaults = () => ({
+    onlineMedia: false,
+
     wish: [],
     done: [],
     skip: [],
@@ -570,6 +575,7 @@
   }
   let importBusy = false;
   function receive(m) {
+    if (gallery.receive(m)) return;
     if (m.type === 'import') {
       importBusy = !!m.active;
       if (S.dialog === 'settings') settings(true);
@@ -623,7 +629,12 @@
     if (m.type !== 'init') {
       scrollTo(0, oldScroll);
       if (S.dialog === 'settings') settings(true);
-      else if (S.dialog === 'detail' && byId.has(S.detail) && document.activeElement?.id !== 'note')
+      else if (
+        S.dialog === 'detail' &&
+        byId.has(S.detail) &&
+        !gallery.opened() &&
+        document.activeElement?.id !== 'note'
+      )
         details(S.detail, true);
     }
     if (m.manual)
@@ -651,6 +662,9 @@
     }[S.status];
   }
   const bySort = {
+    spaceUp: (a, b) => diskSort(a, b, 1),
+    spaceDown: (a, b) => diskSort(a, b, -1),
+
     top: (a, b) => b.rank - a.rank,
     name: (a, b) => collator.compare(a.name, b.name),
     small: (a, b) => (a.m || 1e7) - (b.m || 1e7),
@@ -791,7 +805,8 @@
   <button class="saveicon ${want(g) ? 'kept' : ''}" ${dataBtn('want', g.id)} title="${label}" aria-label="${label} · ${title}" aria-pressed="${want(g)}">${icon(want(g) ? 'saved' : 'bookmark', 17)}</button>
   </div>
   <div class="caption"><div class="cap-title" title="${title}  ${note}">${title}</div>
-    <div class="cap-info"><span title="${esc(g.tags.slice(0, 5).join(' · '))}">${esc(g.tags.slice(0, 2).join(' · '))}</span><span class="cap-time" title="${timeLabel}">${icon('clock', 13)}${duration}</span></div>
+    <div class="cap-genre"><span title="${esc(g.tags.slice(0, 5).join(' · '))}">${esc(g.tags.slice(0, 2).join(' · '))}</span></div>
+    <div class="cap-info"><span class="cap-time" title="${timeLabel}">${icon('clock', 13)}${duration}</span>${diskBadge(g)}</div>
   </div>`;
   }
   function timePhrase(g) {
@@ -872,7 +887,7 @@
  <div class="intro">
     <div class="eyebrow">${icon('spark', 16)} <b>今晚推荐</b><i></i><span>${platIcon(g.isEpic ? 'e' : 's', 16)} ${g.isEpic ? 'Epic Games' : 'Steam'}</span></div>
     <div class="heroTitle"><h1 class="${g.name.length > 12 ? 'long' : g.name.length > 6 ? 'medium' : ''}">${esc(g.name)}</h1>${name && g.name.length < 7 && name.length <= 17 ? `<span>${esc(name)}</span>` : ''}</div>
-    <div class="facts"><span>${esc(g.tags.slice(0, 2).join(' / '))}</span><i></i><span>${icon('clock', 16)}${timePhrase(g)}</span><i></i><span>${icon('moon', 16)}建议先玩 ${nextTry(g)}</span></div>
+    <div class="facts"><span>${esc(g.tags.slice(0, 2).join(' / '))}</span><i></i><span>${icon('clock', 16)}${timePhrase(g)}</span><i></i>${diskBadge(g)}<i class="try-divider"></i><span class="try-fact">${icon('moon', 16)}建议先玩 ${nextTry(g)}</span></div>
     <p>${esc(desc)}</p>
     <div class="cta"><button class="primary" ${dataBtn('detail', g.id)}>查看详情 ${icon('arrow', 17)}</button>${wishBtn(g)}</div>
  </div>
@@ -980,9 +995,9 @@
       return `<article class="game pickcard" tabindex="0" role="button" aria-label="${esc(g.name)} 详情" ${dataBtn('detail', g.id)}>
  <div class="pickimage"><div class="fallback">${icon('game', 30)}</div>${g.cover ? `<img class="poster" src="${localArt(g.cover)}" alt="">` : ''}</div>
  <div class="picktext"><div class="labelset">${g.platforms.map((k) => platIcon(k, 17)).join('')} ${esc(g.tags.slice(0, 2).join(' · '))}</div><h2>${esc(g.name)}</h2>
- <div class="picktimes">${icon('moon', 15)} ${S.finish ? '预计够玩完' : '先玩 ' + nextTry(g)} <i></i> ${timePhrase(g)}</div><p>${esc(describe(g))}</p><small>${esc(reason(g))}</small></div>
+ <div class="picktimes">${icon('moon', 15)} ${S.finish ? '预计够玩完' : '先玩 ' + nextTry(g)} <i></i> ${timePhrase(g)} <i></i> ${diskBadge(g)}</div><p>${esc(describe(g))}</p><small>${esc(reason(g))}</small></div>
  <button class="saveicon ${want(g) ? 'kept' : ''}" ${dataBtn('want', g.id)} title="想玩" aria-label="想玩">${icon(want(g) ? 'saved' : 'bookmark', 17)}</button></article>`;
-    return `<article class="game" tabindex="0" role="button" ${dataBtn('detail', g.id)} aria-label="${esc(g.name)} · ${timePhrase(g)}">
+    return `<article class="game" tabindex="0" role="button" ${dataBtn('detail', g.id)} aria-label="${esc(g.name)} · ${timePhrase(g)} · ${esc(diskFor(diskRow(g)).label)}">
   ${thumb(g)}${S.page === 'list' && S.sub === 'blocked' ? `<button class="restore" ${dataBtn('restore', g.id)}>${icon('reset', 14)}恢复显示</button>` : ''}
   ${S.page === 'list' && S.sub === 'notes' ? `<div class="cardnote">${esc(P.notes[g.id])}</div>` : ''}
   ${(S.page === 'list' && S.sub === 'played') || ['played', 'recent'].includes(S.sort) ? `<div class="cardnote">${g.sec ? '已玩 ' + played(g.sec) : g.last ? '有启动记录' : '暂无记录'} ${S.sort === 'recent' && g.last ? ' · ' + dt(g.last) : ''}</div>` : ''}
@@ -1150,7 +1165,93 @@
     $$('[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   }
   const dlg = $('#modal');
+  function diskFor(r) {
+    const exact = r.size > 0 && r.installed;
+    const estimate = !exact && r.estimate > 0;
+    const bytes = exact ? r.size : estimate ? r.estimate : r.required || 0;
+    const notes = {
+      epic: 'Epic 空间要求',
+      steam: 'Steam 空间要求',
+      pc: '同作 PC 版空间要求',
+      publisher: '官方空间要求',
+      estimate: 'PC 版参考估算',
+    };
+    const basis = exact
+      ? '本机已安装'
+      : estimate
+        ? r.id[0] === 's'
+          ? 'Steam 文件估算'
+          : '上次安装估算'
+        : notes[r.basis] || 'PC 版空间要求';
+    if (!bytes) return { bytes: 0, value: '待补充', label: '大小未知', basis: '暂无可靠容量' };
+    const approx = estimate || (!exact && r.basis === 'estimate');
+    const mb = bytes / 1048576;
+    const value = mb < 1024 ? Math.max(1, Math.round(mb)) + ' MB' : +(mb / 1024).toFixed(1) + ' GB';
+    return {
+      bytes,
+      value: (approx ? '约 ' : '') + value,
+      label: (exact ? '' : approx ? '≈ ' : '预留 ') + value,
+      basis,
+    };
+  }
+  function diskRow(g) {
+    const platform = S.page === 'pick' ? S.quickPlat : S.plat;
+    const rows = g.rows.filter((r) => r.id[0] === platform);
+    const group = rows.length ? rows : g.rows;
+    return (
+      group.find((r) => r.installed && r.size > 0) ||
+      group.find((r) => r.estimate > 0) ||
+      group.find((r) => r.required > 0) ||
+      group[0]
+    );
+  }
+  function diskSort(a, b, direction) {
+    const left = diskFor(diskRow(a)).bytes,
+      right = diskFor(diskRow(b)).bytes;
+    return !left || !right ? Number(!left) - Number(!right) : direction * (left - right);
+  }
+  function diskBadge(g) {
+    const r = diskRow(g),
+      d = diskFor(r);
+    const hint = platName(r.id[0]) + ' · ' + d.basis + (d.bytes ? ' · ' + d.value : '');
+    return `<span class="disk-badge${d.bytes ? '' : ' unknown'}" data-disk="${esc(g.id)}" title="${esc(hint)}">${icon('drive', 14)}${esc(d.label)}</span>`;
+  }
+  function diskMetric(r) {
+    const d = diskFor(r);
+    return metric('游戏大小', d.value, d.basis, 'disk-metric');
+  }
+  function diskFields(g) {
+    const r = diskRow(g),
+      d = diskFor(r);
+    return [d.bytes ? Math.round((d.bytes / 1048576) * 10) / 10 : '', platName(r.id[0]) + ' · ' + d.basis];
+  }
+  const gallery = window.createYouXiaMedia({
+    esc,
+    icon,
+    send,
+    native,
+    enable() {
+      P.onlineMedia = true;
+      persist();
+      details(S.detail, true);
+    },
+    updateSize(row, info) {
+      if (row.required === info.required && row.basis === info.basis) return;
+      row.required = info.required;
+      row.basis = info.basis;
+      const g = byId.get(S.detail);
+      if (!g || !g.rows.includes(row)) return;
+      const m = dlg.querySelector('.disk-metric');
+      if (m) m.outerHTML = diskMetric(row);
+      for (const badge of document.querySelectorAll('[data-disk]')) {
+        if (badge.dataset.disk === g.id) badge.outerHTML = diskBadge(g);
+      }
+    },
+  });
+
   function showDialog(mode, html, keep = false) {
+    if (mode !== 'detail') gallery.unmount();
+
     hidePop();
     let y = keep ? dlg.scrollTop : 0;
     S.dialog = mode;
@@ -1164,6 +1265,8 @@
     dlg.scrollTop = y;
   }
   function closeDialog() {
+    gallery.unmount();
+
     if (wall) disposeWall();
     if (dlg.open) dlg.close();
     S.dialog = '';
@@ -1186,11 +1289,7 @@
   function details(id, keep = false) {
     const g = byId.get(id);
     if (!g) return;
-    if (!keep)
-      S.dlgStore = Math.max(
-        0,
-        g.rows.findIndex((r) => r.id[0] === (S.page === 'pick' ? S.quickPlat : S.plat)),
-      );
+    if (!keep) S.dlgStore = Math.max(0, g.rows.indexOf(diskRow(g)));
     S.detail = id;
     const r = g.rows[S.dlgStore] || g.rows[0];
     const isnative = !!native;
@@ -1205,9 +1304,18 @@
           `<button class="version ${r === v ? 'sel' : ''}" ${dataBtn('version', i)} title="${esc(v.title)}" aria-pressed="${r === v}">${platIcon(v.id[0], 17)}${platName(v.id[0])}${g.rows.filter((u) => u.id[0] === v.id[0]).length > 1 ? ' · ' + (i + 1) : ''}<span>${v.installed ? '已安装' : v.last && !v.seconds ? '曾启动' : played(v.seconds)}</span></button>`,
       )
       .join('');
-    const available = !g.open && !!(g.m || g.x || g.c);
-    const timeEntry = `<div class="measures ${available ? '' : 'free'}">${available ? metric('主线', g.m ? span(g.m) : '—', sample(g.mc), 'highlight') + metric('主线 + 支线', g.x ? span(g.x) : '—', sample(g.xc)) + metric('全收集', g.c ? span(g.c) : '—', sample(g.cc)) : metric('常规时长', g.open ? '无固定主线' : '暂无可靠统计', g.open ? '按局或长期游玩' : '可先试一小段', 'highlight')}
- ${metric('我的游玩', g.last && !g.sec ? '时长未知' : played(g.sec), g.rows.length > 1 ? '合并本机记录' : g.last ? '上次 ' + dt(g.last) : '本机记录')}</div>`;
+    const available = !g.open && !!(g.m || g.x);
+    const timeEntry = `<div class="measures ${available ? '' : 'free'}">${
+      available
+        ? metric('主线', g.m ? span(g.m) : '—', sample(g.mc), 'highlight') +
+          metric('主线 + 支线', g.x ? span(g.x) : '—', sample(g.xc))
+        : metric(
+            '常规时长',
+            g.open ? '无固定主线' : '暂无可靠统计',
+            g.open ? '按局或长期游玩' : '可先试一小段',
+            'highlight',
+          )
+    }${diskMetric(r)}</div>`;
     let titleTime = g.open
       ? '这种玩法按单次安排时间更合适。'
       : available
@@ -1222,7 +1330,7 @@
       r.recent ? '近两周 ' + played(r.recent) : '',
       r.added ? dt(r.added) + ' 入库' : '',
       r.last ? '上次游玩 ' + dt(r.last) : '',
-      r.installed ? '已安装' + (r.size ? ' · ' + (r.size / 1073741824).toFixed(1) + ' GB' : '') : '未安装',
+      r.installed ? '已安装' : '未安装',
       r.star ? '平台收藏' : '',
     ]);
     showDialog(
@@ -1244,11 +1352,12 @@
     <button class="lite softskip" ${dataBtn('skip', id)}>${icon('skip', 16)}${skipped(g) ? '恢复推荐' : '不再推荐'}</button>
    </div>
    <div class="tagrow">${chips.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+   ${timeEntry}
+   <div class="fineprint"><span>${esc(titleTime)}${g.edition && available && g.orig ? ' 参考版本为 ' + esc(g.orig) + '。' : ''}</span>${g.hid && available ? `<button ${dataBtn('open', r.id)} data-target="time">时长来源 ${icon('launch', 13)}</button>` : ''}</div>
+   <section id="game-media" aria-label="实机画面"></section>
    <div class="guidance"><b>${icon('spark', 16)}${g.open ? '建议留出' : '建议先玩'} ${nextTry(g)}</b>
     <p>${esc(describe(g))}</p>${!hidden(g) ? `<span>${esc(reason(g))}</span>` : ''}
    </div>
-   ${timeEntry}
-   <div class="fineprint"><span>${esc(titleTime)}${g.edition && available && g.orig ? ' 参考版本为 ' + esc(g.orig) + '。' : ''}</span>${g.hid && available ? `<button ${dataBtn('open', r.id)} data-target="time">时长来源 ${icon('launch', 13)}</button>` : ''}</div>
    <div class="platforminfo"><div class="versions">${versions}</div>
     <div class="source-line"><span>${esc(r.title)}</span>${btnIcon('copy', r.id, 'copy', '复制平台原名')}</div>
     <p>${esc(platformDetails.join('　·　'))}</p>
@@ -1265,6 +1374,7 @@
   </div>`,
       keep,
     );
+    gallery.mount(r, g.name, P.onlineMedia);
   }
 
   function switchrow(k, title, desc) {
@@ -1289,6 +1399,7 @@
   ${switchrow('small', '过滤 Steam 小游戏', `${u} 款来自「小游戏」分类，另有 ${f.length - u} 款按历史价格与评价筛选。只影响游匣。`)}
   ${P.small && u ? switchrow('collection', '同时隐藏我的「小游戏」分类', '关闭后，保留该分类中的作品，仅应用额外的低价和口碑规则。') : ''}
   <div class="prefbuttons"><button class="textbtn" data-act="blocked">查看已过滤的 ${all.filter(hidden).length} 款 ${icon('right', 14)}</button><button class="textbtn" data-act="resetPref">恢复推荐默认值</button></div>
+  ${native ? switchrow('onlineMedia', '在线实况与高清截图', '默认关闭。打开详情时，用当前游戏名称或商品编号向 Steam 和 YouTube 查找画面与容量。点击视频才会播放。') : ''}
   ${native ? switchrow('toTray', '关闭窗口时留在托盘', '托盘运行时会继续读取本机缓存。右键托盘图标可彻底退出。') : ''}
   <div class="prefbuttons">${native ? `<button class="lite" data-act="background">${icon('tray', 16)}现在收进托盘</button><button class="lite" data-act="quit">退出游匣</button>` : ''}</div>
  `;
@@ -1307,7 +1418,9 @@
  <h3>数据和估算</h3>
  <p>通关数据来自可选的 HowLongToBeat 离线表或你导入的时长表。按游戏名精确匹配，重名、地区译名和不同版本可能无法识别。建议时长是按玩法估算的单次体验时间。</p>
  <p>Steam 口碑优先取自客户端。导入统计表后，还可按历史价格、评价量和低于 70% 的好评率过滤低价小体量游戏，另含少量免费或未标价的冷门游戏。可单独恢复，不修改 Steam。</p>
- <p>游匣不要求登录，不上传库存。仅手动获取时长时下载公开数据。封面、清单和笔记保存在程序旁的「游匣数据」中。点击平台、商店或时长来源按钮时才会调用对应应用或网站。</p>`;
+ <p>游戏大小优先取自本机清单或安装目录。「≈」为估算，「预留」为商店或同作 PC 版本的空间要求。安装语言、更新和附加内容会影响实际占用。1 GB 按 1024 MB 显示。</p>
+ <p>开启在线媒体后，查看详情时会按当前游戏的名称或商品编号请求 Steam、YouTube 和相应图片服务。只在点击实况时加载播放器。媒体按标题自动匹配，可能遇到同名作品、剧透或片源下架。视频清晰度由播放器和网络决定。</p>
+ <p>游匣无需登录。清单、笔记、封面和媒体索引保存在本机。平台、商店和时长来源链接由你点击后打开。</p>`;
     showDialog(
       'settings',
       `<div class="settingstop"><h2 id="dialogtitle">偏好与数据</h2>${closeBtn()}</div><div class="settingstabs">${radio('category', 'prefs', '我的偏好', S.category === 'prefs') + radio('category', 'data', '库存与来源', S.category === 'data')}</div><div class="settingsbody">${S.category === 'prefs' ? prefs : sources}</div>`,
@@ -1323,7 +1436,7 @@
       g.sec ? Math.round((g.sec / 60) * 10) / 10 : '',
       g.m || '',
       g.x || '',
-      g.c || '',
+      ...diskFields(g),
       g.tryFor,
       g.installed ? '已安装' : '未安装',
       [want(g) && '想玩', done(g) && '已通关', skipped(g) && '不再推荐', hidden(g) && '已过滤']
@@ -1347,7 +1460,7 @@
       '"';
     let blob = new Blob(
       [
-        '\ufeff游戏名,原名,平台,游戏类型,个人游玩分钟,主线参考分钟,主线加支线分钟,全收集分钟,建议单次分钟,安装状态,清单,备注\r\n' +
+        '\ufeff游戏名,原名,平台,游戏类型,个人游玩分钟,主线参考分钟,主线加支线分钟,游戏大小（MB）,容量依据,建议单次分钟,安装状态,清单,备注\r\n' +
           rows.map((a) => a.map(q).join(',')).join('\r\n'),
       ],
       { type: 'text/csv;charset=utf-8;' },
@@ -1487,7 +1600,7 @@
       textAt(
         0.084,
         0.733,
-        timePhrase(g) + '    ·    建议先玩 ' + nextTry(g),
+        timePhrase(g) + '   ·   ' + diskFor(diskRow(g)).label + '   ·   建议先玩 ' + nextTry(g),
         0.031,
         '#ffc1ab',
         550,
@@ -1530,7 +1643,7 @@
         textAt(
           x,
           y + h + (rows === 1 ? 0.092 : 0.057),
-          t.tags.slice(0, 2).join(' / ') + '   ·   ' + timePhrase(t),
+          timePhrase(t) + '   ·   ' + diskFor(diskRow(t)).label,
           rows === 1 ? 0.021 : 0.016,
           light,
           450,
@@ -2051,6 +2164,8 @@
   });
   dlg.addEventListener('close', () => {
     if (dlg.open) return;
+    gallery.unmount();
+
     if (wall) disposeWall();
     if (dlg.querySelector('#toast')) document.body.append($('#toast'));
     S.dialog = '';
@@ -2131,7 +2246,8 @@
   document.addEventListener(
     'error',
     (e) => {
-      if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden';
+      if (e.target.tagName === 'IMG' && !e.target.closest('#media-stage,#game-media'))
+        e.target.style.visibility = 'hidden';
     },
     true,
   );

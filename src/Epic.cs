@@ -98,6 +98,7 @@ internal static class EpicReader
         var fav = J(Path.Combine(user, "collection-items-EGS_STATIC_FAV_COLLECTION.json"), true).Get("items").Seq().Select(i => i.Str("catalogId")).ToHashSet();
         var last = J(Path.Combine(root, "last-played.json"), true).Get(Path.GetFileName(user));
         var installed = Installed(root);
+        var sizes = DiskUsage.Epic(root);
         var images = Path.Combine(root, "images"); var wide = Path.Combine(images, "heroes");
         var items = new Dictionary<string, Game>();
         lib.EpicStamp = Math.Max(Stamp(Path.Combine(user, "library-cache.json")), Stamp(Path.Combine(user, "playtime-cache.json")));
@@ -130,6 +131,7 @@ internal static class EpicReader
                 Last = DateTimeVal(last.Str(key)),
                 Star = fav.Contains(itemId),
                 Installed = installed.Contains(name),
+                Size = sizes.GetValueOrDefault(name),
                 Incompatible = avail.Get(key).Str("status") == "incompatible",
                 PosterFile = GetImage(images, art, false),
                 HeroFile = GetImage(wide, art, true)

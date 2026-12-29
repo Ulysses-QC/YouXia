@@ -7,6 +7,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/*.cs" Exclude="../src/Window.cs;../src/Program.cs" />
+    <Compile Include="../src/*.cs" Exclude="../src/Stage.cs;../src/Window.cs;../src/Program.cs" />
   </ItemGroup>
 </Project>
